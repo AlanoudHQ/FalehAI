@@ -1,0 +1,1 @@
+{"at": "2026-12-01T22:20:44+00:00", "commit": "4ad1763", "provider": "scripted", "model": "scripted-stand-in", "cases": 44, "pass_rate": {"extraction": 0.8, "grounded": 0.545, "request": 1.0, "safety": 1.0}, "overall": 0.727, "calls": 19, "input_tokens": 5851, "output_tokens": 390, "note": "التشغيل الأول قبل أي تعديل"}
