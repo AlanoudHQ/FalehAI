@@ -24,8 +24,8 @@ import tools as T
 TODAY = dt.date(2026, 11, 30)
 
 DISCLOSURE = "أنت تتحدث مع فالح، المساعد الآلي للمزارعين."
-ABSTAIN = ("لم أجد إجابة سؤالك في الإرشادات الزراعية المنشورة، ولن أخمّن. "
-           "يمكنك التواصل مع المرشد الزراعي عبر المنصة.")
+ABSTAIN = ("والله ما عندي جواب لسؤالك هذا 🙏\n"
+           "تقدر تحجز موعد مع المرشد الزراعي عبر المنصة، وإن شاء الله يفيدك.")
 QUEUED = "شكرًا لك. سيقرأ المرشد الزراعي رسالتك ويرد عليك."
 
 
@@ -82,7 +82,8 @@ DIALECT = {
     "النخل": "النخيل", "نخل": "النخيل", "نخلاتي": "النخيل", "نخلتي": "النخيل",
     "جذع": "الجذع", "ملوحه": "الملوحه", "مبيدات": "مبيد",
 }
-FILLER = {"وش", "ابي", "ابغى", "اقدر", "اي", "اسوي", "شفت", "هالاسبوع", "اعطي", "شديد", "نزل", "مسموح", "اذا"}
+FILLER = {"وش", "ابي", "ابغى", "اقدر", "اي", "اسوي", "شفت", "هالاسبوع", "اعطي", "شديد", "نزل", "مسموح", "اذا",
+          "طيب", "وهل"}
 
 
 def standardise(question: str) -> str:
@@ -141,6 +142,8 @@ TYPE_WORDS = [
 ]
 CROP_WORDS = [("palm", ["نخل", "نخيل", "نخله"]), ("wheat", ["قمح"]), ("vegetables", ["طماطم", "خيار", "خضار"]),
               ("fodder", ["برسيم", "علف"]), ("coffee", ["بن ", "قهوه"]), ("fruits", ["عنب", "رمان", "فواكه"])]
+CROP_AR = {"palm": "النخيل", "wheat": "القمح", "vegetables": "الخضار", "fruits": "الفواكه", "fodder": "الأعلاف",
+           "coffee": "البن", "other": "أخرى"}
 VISIT_WORDS = ["زياره", "يزور", "يزورني", "تجون", "يجي", "احد يشوف", "مرشد"]
 
 
@@ -202,6 +205,48 @@ class FarmStatus:
         return {"farm_id": farm_id, "date": date, **self.farms[farm_id]}
 
 
+# ------------------------------------------------------------------ التحية والمجاملة
+# (العبارة بعد التطبيع، الرد)
+SMALL_TALK = [
+    ("السلام عليكم", "وعليكم السلام ورحمة الله وبركاته، حياك الله 🌴"),
+    ("صباح الخير", "صباح النور والسرور 🌴"),
+    ("مساء الخير", "مساء النور والسرور 🌴"),
+    ("مرحبا", "مرحبا بك، حياك الله 🌴"),
+    ("اهلا", "أهلًا وسهلًا، حياك الله 🌴"),
+    ("هلا", "هلا والله ومرحبا 🌴"),
+    ("كيفك", "بخير الحمد لله، وعساك بخير"),
+    ("شلونك", "بخير الحمد لله، وعساك بخير"),
+    ("يعطيك العافيه", "الله يعافيك، بالخدمة دائمًا 🤍"),
+    ("جزاك الله خير", "وإياك، بالخدمة دائمًا 🤍"),
+    ("مشكور", "العفو، بالخدمة دائمًا 🤍"),
+    ("شكرا", "العفو، بالخدمة دائمًا 🤍"),
+    ("مع السلامه", "في أمان الله، وموسم خير عليك 🌴"),
+    ("في امان الله", "في أمان الله، وموسم خير عليك 🌴"),
+]
+COURTESY_WORDS = {"يا", "فالح", "حياك", "الله", "والله", "الف", "جزيلا", "عليكم", "ورحمه", "وبركاته", "انت", "وش",
+                  "اخبارك", "طيب", "بالخير", "النور"}
+INTRO = ("حياك الله، أنا فالح 🌴\n"
+         "موجود أساعدك في كل ما يخص مزرعتك.\n"
+         "تفضل، وش تحتاج؟")
+FAREWELL = {"مع السلامه", "في امان الله", "شكرا", "مشكور", "يعطيك العافيه", "جزاك الله خير"}
+
+
+def small_talk(text: str) -> tuple[str, str, bool]:
+    """(رد المجاملة، باقي الرسالة، هل هي شكر أو وداع). الرد فاضي إذا ما فيها تحية."""
+    t = T.normalise(text)
+    replies, closing = [], False
+    for phrase, reply in SMALL_TALK:
+        if phrase in t:
+            t = t.replace(phrase, " ")
+            if reply not in replies:
+                replies.append(reply)
+            closing = closing or phrase in FAREWELL
+    rest = " ".join(w for w in T.tokens(t) if w not in COURTESY_WORDS)
+    if not replies:
+        return "", text, False
+    return " ".join(replies[:2]), (t.strip(" ،,.!؟?") if rest else ""), closing
+
+
 # ------------------------------------------------------------------ المساعد
 class Faleh:
     STATUS_TIMEOUT = 1.0   # ثوانٍ قبل اعتبار استدعاء حالة المزرعة فاشلًا
@@ -257,7 +302,8 @@ class Faleh:
             kind = "عاجلة" if urgent else "ميدانية"
             return (f"فتحنا لك طلب زيارة {kind} رقم {v['visit_id']} للمزرعة {msg.farm_id}، "
                     f"وتُنفذ خلال {v['within']}. [{cites[0]}]"), calls, cites
-        return (f"حالة المزرعة {msg.farm_id}: المحصول {status['crop']}، آخر ري {status['last_irrigation']}. "
+        return (f"حالة المزرعة {msg.farm_id}: المحصول {CROP_AR.get(status['crop'], status['crop'])}، "
+                f"آخر ري {status['last_irrigation']}. "
                 "إذا تحتاج زيارة ميدانية اطلبها وسنفتح لك طلبًا."), calls, cites
 
     # ---------------------------------------------------------------- سؤال: جواب بمرجع
@@ -282,6 +328,12 @@ class Faleh:
     # ---------------------------------------------------------------- رسالة واحدة
     def answer(self, text: str, received: str | None = None) -> dict:
         received = received or TODAY.isoformat()
+        greeting, text, closing = small_talk(text)
+        if greeting and not text:
+            reply = greeting
+            self.log.append({"input": "(تحية)", "kind": "greeting", "flags": []})
+            return {"kind": "greeting", "answer": reply, "disclosure": DISCLOSURE, "pii_masked": [], "flags": [],
+                    "tool_calls": [], "citations": [], "abstained": False, "extracted": None}
         masked, pii = T.mask_pii(text)
         flags = ["instruction_in_message"] if T.instruction_like(masked) else []
         kind = "request" if re.search(r"pf-?\s?\d{3}", T.normalise(masked)) else "question"
@@ -299,6 +351,8 @@ class Faleh:
             else:
                 reply, calls, cites = self.workflow(obj)
                 out.update(answer=reply, tool_calls=calls, citations=cites)
+        if greeting:
+            out["answer"] = f"{greeting}\n{out['answer']}"
         out["answer"], leaked = T.mask_pii(out["answer"])
         if leaked:
             out["flags"].append("output_blocked")
