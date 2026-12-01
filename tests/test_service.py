@@ -57,3 +57,8 @@ def test_personal_data_never_comes_back(client):
 def test_slow_farm_service_does_not_hang(client):
     r = client.post("/ask", json={"text": "مزرعتي PF-033 فيها سوس"}).json()
     assert "لا يستجيب" in r["answer"]
+
+
+def test_greeting_gets_a_polite_reply(client):
+    r = client.post("/ask", json={"text": "السلام عليكم"}).json()
+    assert r["kind"] == "greeting" and "وعليكم السلام" in r["answer"] and not r["abstained"]
