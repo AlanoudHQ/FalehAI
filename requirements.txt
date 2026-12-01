@@ -1,0 +1,10 @@
+openai>=2.0
+python-dotenv>=1.1
+rank-bm25>=0.2.2
+tokenizers>=0.21
+numpy
+pydantic>=2
+fastapi
+uvicorn
+httpx
+pytest
