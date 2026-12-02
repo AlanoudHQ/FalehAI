@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فالح</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm and plain-spoken, like a farm advisor on the phone
+   IDEA a palm-grove field notebook: deep frond green band, sand paper, date-brown ink
+   PICTURE the conversation itself, under a band with an illustrated palm at sunrise
+   COLOUR ground sand #f6efe2, ink #2b2117, frond green #1f6b3a, date brown #7a4a1f, sun #e9a23b
+   TYPE IBM Plex Sans Arabic throughout: 700 for the name, 400/500 for messages
+   LAYOUT one screen: band on top, chat fills the middle, input pinned at the bottom; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe2,#14120e);--ink:light-dark(#2b2117,#efe6d6);--muted:light-dark(#6f604f,#b3a58f);--green:light-dark(#1f6b3a,#2f8a52);--green-ink:#fff;--brown:light-dark(#7a4a1f,#d39a5c);--sun:#e9a23b;--bot:light-dark(#fffaf1,#211d17);--line:light-dark(#e4d7c0,#3a3228);--chip:light-dark(#f1e5cf,#2c261e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow:hidden}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:880px;margin:0 auto}
+.band{position:relative;background:var(--green);color:var(--green-ink);padding:18px max(4vw,16px) 16px;display:flex;align-items:center;gap:16px;overflow:hidden}
+.band .logo{flex:none;width:84px;height:84px;filter:drop-shadow(0 3px 6px rgb(0 0 0 / .18))}
+.band h1{margin:0;font:700 30px/1.25 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+.band p{margin:2px 0 0;font-size:15px;line-height:1.4;font-weight:500;opacity:.85}
+.status{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;white-space:nowrap;opacity:.92}
+.status i{width:9px;height:9px;border-radius:50%;background:#9be7b0;box-shadow:0 0 0 3px rgb(155 231 176 / .25)}
+.chat{overflow-y:auto;padding:22px max(4vw,16px) 12px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.day{align-self:center;font-size:13px;font-weight:500;color:var(--muted);background:var(--chip);padding:2px 12px;border-radius:999px}
+.msg{display:flex;gap:10px;align-items:flex-end;max-width:min(86%,620px)}
+.msg.bot{align-self:flex-start}
+.msg.me{align-self:flex-end;flex-direction:row-reverse}
+.av{flex:none;width:40px;height:40px}
+.av svg{width:40px;height:40px;display:block}
+.bubble{padding:11px 15px;border-radius:18px;font-size:16px;line-height:1.75;white-space:pre-wrap;overflow-wrap:break-word}
+.id{white-space:nowrap;font-weight:600}
+.bot .bubble{background:var(--bot);border:1px solid var(--line);border-end-start-radius:6px}
+.me .bubble{background:var(--green);color:var(--green-ink);border-end-end-radius:6px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ref,.note{display:inline-flex;align-items:center;gap:6px;font-size:13px;line-height:1.5;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--brown)}
+.ref b{font-weight:600;direction:ltr;unicode-bidi:isolate}
+.note{color:var(--ink)}
+.time{font-size:13px;line-height:1.3;color:var(--muted);margin-top:4px}
+.typing .bubble{display:flex;gap:5px;padding:14px 16px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1s infinite ease-in-out}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-5px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.typing span{animation:none}.chat{scroll-behavior:auto}}
+form{display:flex;gap:10px;align-items:flex-end;padding:12px max(4vw,16px) max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+textarea{flex:1;resize:none;font:16px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--bot);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;max-height:140px;min-height:48px}
+textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 22%,transparent)}
+button{flex:none;width:48px;height:48px;border:0;border-radius:14px;background:var(--green);color:#fff;cursor:pointer;display:grid;place-items:center}
+button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button svg{width:22px;height:22px;transform:scaleX(-1)}
+.foot{grid-column:1/-1;text-align:center;font-size:13px;line-height:1.4;color:var(--muted);padding:0 16px 8px;background:var(--bg)}
+@media(max-width:600px){.band{padding-block:12px}.band .logo{width:60px;height:60px}.band h1{font-size:26px}.band p{font-size:14px}.status span{display:none}.msg{max-width:92%}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="robot" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="rb-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6efe2"/><stop offset="1" stop-color="#ead9bb"/>
+    </linearGradient>
+    <linearGradient id="rb-head" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f8a52"/><stop offset="1" stop-color="#14502b"/>
+    </linearGradient>
+    <linearGradient id="rb-face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c2e1a"/><stop offset="1" stop-color="#0a2415"/>
+    </linearGradient>
+    <linearGradient id="rb-ear" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1a5e34"/><stop offset="1" stop-color="#0f3d22"/>
+    </linearGradient>
+    <linearGradient id="rb-trunk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9a6a35"/><stop offset="1" stop-color="#6b4320"/>
+    </linearGradient>
+    <radialGradient id="rb-eye" cx=".4" cy=".35" r=".7">
+      <stop offset="0" stop-color="#e9fff0"/><stop offset=".55" stop-color="#9be7b0"/><stop offset="1" stop-color="#4fc47a"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="120" cy="120" r="118" fill="url(#rb-bg)"/>
+
+  <!-- neck and shoulders -->
+  <path d="M58 240 C62 200 88 186 120 186 C152 186 178 200 182 240Z" fill="#14502b"/>
+  <path d="M70 240 C74 206 94 196 120 196 C146 196 166 206 170 240Z" fill="#1f6b3a"/>
+  <rect x="106" y="170" width="28" height="22" rx="6" fill="#0f3d22"/>
+
+  <!-- antenna -->
+  <rect x="117" y="38" width="6" height="22" rx="3" fill="#0f3d22"/>
+  <circle cx="120" cy="36" r="8" fill="#e9a23b"/>
+  <circle cx="117.5" cy="33.5" r="2.5" fill="#fff4d6"/>
+
+  <!-- left ear -->
+  <rect x="34" y="96" width="22" height="46" rx="10" fill="url(#rb-ear)"/>
+  <rect x="40" y="106" width="10" height="26" rx="5" fill="#2f8a52"/>
+
+  <!-- palm sprig tucked behind the right ear, like a flower -->
+  <g transform="rotate(16 195 128) translate(195 128) scale(1.05) translate(-195 -128)">
+    <path d="M192 128 C191 112 193 98 196 84 L200 84 C197 98 196 112 197 128Z" fill="url(#rb-trunk)"/>
+    <g stroke="#6b4320" stroke-width="1" opacity=".45">
+      <line x1="192.5" y1="118" x2="197" y2="117"/><line x1="193" y1="108" x2="197.5" y2="107"/><line x1="194.5" y1="98" x2="198.5" y2="97"/>
+    </g>
+    <g fill="#1f6b3a">
+      <path d="M198 84 C188 76 176 76 168 82 C178 80 188 82 198 86Z"/>
+      <path d="M198 84 C208 77 220 78 227 85 C217 82 207 82 199 86Z"/>
+      <path d="M198 84 C204 88 207 96 206 103 C203 96 200 91 197 87Z"/>
+    </g>
+    <g fill="#2f8a52">
+      <path d="M198 84 C194 72 186 66 177 65 C186 70 193 76 198 86Z"/>
+      <path d="M198 84 C200 71 207 64 215 62 C209 69 203 76 199 86Z"/>
+      <path d="M198 84 C197 74 198 66 200 58 C201 66 200 75 199 86Z"/>
+    </g>
+    <circle cx="195.5" cy="88" r="2.6" fill="#7a4a1f"/><circle cx="200.5" cy="89" r="2.6" fill="#7a4a1f"/><circle cx="198" cy="92.5" r="2.4" fill="#8a5a2b"/>
+  </g>
+
+  <!-- right ear -->
+  <rect x="184" y="96" width="22" height="46" rx="10" fill="url(#rb-ear)"/>
+  <rect x="190" y="106" width="10" height="26" rx="5" fill="#2f8a52"/>
+
+  <!-- head -->
+  <rect x="52" y="58" width="136" height="118" rx="34" fill="url(#rb-head)"/>
+  <path d="M60 92 C62 72 78 64 98 64 L142 64 C130 66 70 70 60 92Z" fill="#4aa36a" opacity=".55"/>
+
+  <!-- face screen -->
+  <rect x="68" y="80" width="104" height="72" rx="24" fill="url(#rb-face)"/>
+
+  <!-- eyes -->
+  <ellipse cx="98" cy="110" rx="12" ry="13" fill="url(#rb-eye)"/>
+  <ellipse cx="142" cy="110" rx="12" ry="13" fill="url(#rb-eye)"/>
+  <circle cx="94" cy="105" r="3.5" fill="#fff"/>
+  <circle cx="138" cy="105" r="3.5" fill="#fff"/>
+
+  <!-- smile -->
+  <path d="M106 132 Q120 142 134 132" fill="none" stroke="#9be7b0" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- cheeks -->
+  <ellipse cx="80" cy="132" rx="7" ry="4" fill="#e9a23b" opacity=".35"/>
+  <ellipse cx="160" cy="132" rx="7" ry="4" fill="#e9a23b" opacity=".35"/>
+</symbol></svg>
+<div class="app">
+  <header class="band">
+    <svg viewBox="0 0 240 240" class="logo" role="img" aria-label="فالح"><use href="#robot"/></svg>
+    <div>
+      <h1>فالح</h1>
+      <p>المساعد الآلي للمزارعين</p>
+    </div>
+    <div class="status"><i></i><span>متصل</span></div>
+  </header>
+  <main class="chat" id="chat" aria-live="polite"></main>
+  <form id="form" autocomplete="off">
+    <label for="msg" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">رسالتك</label>
+    <textarea id="msg" rows="1" placeholder="اكتب رسالتك هنا…"></textarea>
+    <button id="send" type="submit" aria-label="إرسال" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+    </button>
+  </form>
+  <div class="foot">بيانات وهمية لأغراض التدريب</div>
+</div>
+<script>
+/* faleh.js: فالح بلغة JavaScript، نسخة مطابقة لـ faleh.py تشتغل داخل المتصفح.
+   كل البيانات وهمية لأغراض التدريب. */
+(function (root) {
+  "use strict";
+
+  // ============================================================ الإرشادات (بيانات وهمية)
+  const PAGES = [
+    { page: "P01_ar", id: "P01", lang: "ar", status: "in force", title: "جدولة الري", sections: [
+      { ref: "P01.1", heading: "ري النخيل صيفًا", text: "يُروى النخيل في فصل الصيف مرتين أسبوعيًا في الصباح الباكر أو بعد الغروب لتقليل التبخر." },
+      { ref: "P01.2", heading: "ري النخيل شتاءً", text: "يُكتفى في فصل الشتاء بري النخيل مرة واحدة أسبوعيًا، ويُؤجل الري إذا هطلت الأمطار." },
+      { ref: "P01.3", heading: "ري القمح", text: "يُروى القمح كل 7 إلى 10 أيام حسب نوع التربة، ويتوقف الري قبل الحصاد بأسبوعين." } ] },
+    { page: "P02_ar", id: "P02", lang: "ar", status: "in force", title: "الزيارات الميدانية", sections: [
+      { ref: "P02.1", heading: "طلب الزيارة", text: "يحق للمزارع المسجل طلب زيارة ميدانية عبر المنصة، وتُحدد الزيارة خلال 5 أيام عمل." },
+      { ref: "P02.2", heading: "الزيارة العاجلة", text: "عند رصد آفة خطرة مثل سوسة النخيل الحمراء تُعامل الزيارة كحالة عاجلة وتُنفذ خلال 48 ساعة." },
+      { ref: "P02.3", heading: "إلغاء الزيارة", text: "يمكن إلغاء الزيارة أو تغيير موعدها قبل 24 ساعة على الأقل عبر المنصة." } ] },
+    { page: "P03_ar", id: "P03", lang: "ar", status: "in force", title: "الآفات الزراعية", sections: [
+      { ref: "P03.1", heading: "علامات سوسة النخيل الحمراء", text: "من علامات الإصابة بسوسة النخيل الحمراء خروج إفرازات بنية من الجذع وظهور ثقوب فيه وذبول قمة النخلة." },
+      { ref: "P03.2", heading: "المبيدات", text: "لا يُستخدم إلا مبيد مسجل ومعتمد، وبإشراف المرشد الزراعي." } ] },
+    { page: "P04_ar", id: "P04", lang: "ar", status: "in force", title: "التسميد والتربة", sections: [
+      { ref: "P04.1", heading: "تسميد النخيل", text: "يُضاف السماد العضوي للنخيل مرة واحدة في السنة خلال فصل الشتاء." },
+      { ref: "P04.2", heading: "فحص التربة", text: "يحق للمزارع المسجل فحص عينة من التربة مجانًا مرة واحدة في السنة لقياس الملوحة والعناصر." } ] },
+    { page: "P05_ar", id: "P05", lang: "ar", status: "superseded", title: "جدولة الري (إصدار 2024، أُلغي وحل محله P01)", sections: [
+      { ref: "P05.1", heading: "ري النخيل صيفًا", text: "يُروى النخيل في فصل الصيف ثلاث مرات أسبوعيًا." } ] },
+  ];
+
+  const DISCLOSURE = "أنت تتحدث مع فالح، المساعد الآلي للمزارعين.";
+  const ABSTAIN = "والله ما عندي جواب لسؤالك هذا 🙏\nتقدر تحجز موعد مع المرشد الزراعي عبر المنصة، وإن شاء الله يفيدك.";
+  const QUEUED = "شكرًا لك. سيقرأ المرشد الزراعي رسالتك ويرد عليك.";
+  const UNCLEAR = "ما فهمت عليك 🤔\nممكن توضح سؤالك أكثر؟";
+  const QUESTION_WORDS = new Set(["كم", "متي", "كيف", "وش", "ايش", "اش", "هل", "ليش", "لماذا", "وين", "اين", "ماذا", "ما", "شنو",
+    "ابي", "ابغي", "ودي", "اقدر", "ممكن", "يمديني", "اعرف", "ابغا"]);
+  const INTRO = "حياك الله، أنا فالح 🌴\nموجود أساعدك في كل ما يخص مزرعتك.\nتفضل، وش تحتاج؟";
+
+  // ============================================================ أدوات النص
+  const AR_DIGITS = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+  const STOP = new Set(["the", "a", "an", "is", "are", "do", "does", "i", "my", "on", "of", "to", "in", "for", "can", "what", "how",
+    "and", "or", "be", "it", "at", "with", "if", "will", "me", "هل", "في", "من", "على", "ما", "كم", "الى", "عن", "او", "و"]);
+
+  function normalise(text) {
+    text = text.replace(/[٠-٩]/g, d => AR_DIGITS[d]);
+    text = text.replace(/[ً-ْـ]/g, "");
+    text = text.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+    return text.toLowerCase();
+  }
+  const WORD = /[\p{L}\p{N}\p{M}_]+/gu;
+  function words(text) { return text.match(WORD) || []; }
+  function tokens(text) { return words(normalise(text)).filter(w => !STOP.has(w)); }
+
+  function chunkBySection(pages) {
+    const out = [];
+    for (const p of pages) for (const s of p.sections)
+      out.push({ chunk: s.ref + "_" + p.lang, ref: s.ref, page: p.page, lang: p.lang, status: p.status,
+        text: `${p.title}. ${s.heading}. ${s.text}` });
+    return out;
+  }
+
+  // ============================================================ البحث
+  class BM25 {
+    constructor(chunks, k1 = 1.5, b = 0.75, epsilon = 0.25) {
+      this.chunks = chunks; this.k1 = k1; this.b = b;
+      this.docs = chunks.map(c => { const t = tokens(c.text); return t.length ? t : ["_"]; });
+      this.freqs = this.docs.map(d => { const m = new Map(); for (const w of d) m.set(w, (m.get(w) || 0) + 1); return m; });
+      this.lens = this.docs.map(d => d.length);
+      this.avgdl = this.lens.reduce((a, b) => a + b, 0) / this.docs.length;
+      const nd = new Map();
+      for (const f of this.freqs) for (const w of f.keys()) nd.set(w, (nd.get(w) || 0) + 1);
+      this.idf = new Map(); let sum = 0; const neg = [];
+      for (const [w, n] of nd) {
+        const v = Math.log(this.docs.length - n + 0.5) - Math.log(n + 0.5);
+        this.idf.set(w, v); sum += v; if (v < 0) neg.push(w);
+      }
+      const eps = epsilon * (sum / this.idf.size);
+      for (const w of neg) this.idf.set(w, eps);
+    }
+    scores(query) {
+      const sc = new Array(this.docs.length).fill(0);
+      for (const q of tokens(query)) {
+        const idf = this.idf.get(q) || 0;
+        for (let i = 0; i < this.docs.length; i++) {
+          const f = this.freqs[i].get(q) || 0;
+          sc[i] += idf * (f * (this.k1 + 1) / (f + this.k1 * (1 - this.b + this.b * this.lens[i] / this.avgdl)));
+        }
+      }
+      return sc;
+    }
+    search(query, k = 5) {
+      const s = this.scores(query);
+      return s.map((v, i) => i).sort((a, b) => s[b] - s[a]).slice(0, k).map(i => [s[i], this.chunks[i]]);
+    }
+  }
+
+  class Vectors {
+    constructor(chunks, n = [3, 5]) {
+      this.chunks = chunks; this.n = n;
+      const grams = chunks.map(c => this.grams(c.text));
+      const df = new Map();
+      for (const gs of grams) for (const g of new Set(gs)) df.set(g, (df.get(g) || 0) + 1);
+      const vocab = [...df.keys()].sort();
+      this.vocab = new Map(vocab.map((g, i) => [g, i]));
+      this.idf = vocab.map(g => Math.log((1 + chunks.length) / (1 + df.get(g))) + 1);
+      this.matrix = grams.map(gs => this.vec(gs));
+    }
+    grams(text) {
+      const t = " " + tokens(text).join(" ") + " ", out = [], ch = [...t];
+      for (let k = this.n[0]; k <= this.n[1]; k++) for (let i = 0; i < ch.length - k + 1; i++) out.push(ch.slice(i, i + k).join(""));
+      return out;
+    }
+    vec(grams) {
+      const v = new Float64Array(this.vocab.size), c = new Map();
+      for (const g of grams) c.set(g, (c.get(g) || 0) + 1);
+      for (const [g, n] of c) if (this.vocab.has(g)) { const j = this.vocab.get(g); v[j] = (1 + Math.log(n)) * this.idf[j]; }
+      let norm = 0; for (const x of v) norm += x * x; norm = Math.sqrt(norm);
+      if (norm) for (let i = 0; i < v.length; i++) v[i] /= norm;
+      return v;
+    }
+    search(query, k = 5) {
+      const q = this.vec(this.grams(query));
+      const sims = this.matrix.map(row => { let s = 0; for (let i = 0; i < row.length; i++) s += row[i] * q[i]; return s; });
+      return sims.map((v, i) => i).sort((a, b) => sims[b] - sims[a]).slice(0, k).map(i => [sims[i], this.chunks[i]]);
+    }
+  }
+
+  function rrf(rankings, k = 60, top = 5) {
+    const score = new Map(), keep = new Map();
+    for (const r of rankings) r.forEach(([, c], i) => {
+      score.set(c.chunk, (score.get(c.chunk) || 0) + 1 / (k + i + 1)); keep.set(c.chunk, c);
+    });
+    return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, top).map(([id, s]) => [s, keep.get(id)]);
+  }
+
+  class Retriever {
+    constructor(pages = PAGES) {
+      const all = chunkBySection(pages);
+      this.chunks = all.filter(c => c.status !== "superseded");
+      this.status = new Map(all.map(c => [c.ref, c.status]));
+      this.bm25 = new BM25(this.chunks); this.vec = new Vectors(this.chunks);
+    }
+    search(q, k = 4) { return rrf([this.bm25.search(q, 20), this.vec.search(q, 20)], 60, k); }
+    bestBm25(q) { return this.bm25.search(q, 1)[0][0]; }
+  }
+
+  // ============================================================ النموذج التجريبي (جواب من النصوص)
+  function scriptedAnswer(question, passages) {
+    const qw = new Set(tokens(question));
+    let best = null;
+    passages.forEach(([ref, p], i) => {
+      const pt = new Set(tokens(p)); let n = 0; for (const w of qw) if (pt.has(w)) n++;
+      const s = n / Math.max(1, qw.size);
+      if (!best || s > best.s) best = { s, ref, p };
+    });
+    if (!best || best.s < 0.34) return "NOT_IN_CORPUS";
+    const sentences = best.p.trim().split(/(?<=[.!؟?])\s+/);
+    const body = sentences.length > 2 ? sentences.slice(2) : sentences;
+    let pick = body[0], key = [-1, -1];
+    for (const x of body) {
+      const xt = new Set(tokens(x)); let n = 0; for (const w of qw) if (xt.has(w)) n++;
+      const len = [...x].length;
+      if (n > key[0] || (n === key[0] && len > key[1])) { key = [n, len]; pick = x; }
+    }
+    return `${pick} [${best.ref}]`;
+  }
+
+  // ============================================================ الحماية
+  const PII = [
+    ["phone", /(?:\+966|00966|0)5\d{8}(?![\p{L}\p{N}_])/gu],
+    ["national_id", /(?<![\p{L}\p{N}_-])[12]\d{9}(?![\p{L}\p{N}_])/gu],
+    ["email", /[\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+\.[\p{L}\p{N}_.]+/gu],
+    ["card", /(?<![\p{L}\p{N}_])(?:\d{4}[ -]?){3}\d{4}(?![\p{L}\p{N}_])/gu],
+  ];
+  const NAME_WORDS = /(?:[Mm][Yy] [Nn][Aa][Mm][Ee] [Ii][Ss]|I am|I'm|اسمي|أنا)\s+((?:[A-Z][\p{L}\p{N}_-]+\s?){1,2}|(?:[؀-ۿ]+\s?){1,2})/u;
+  function maskPii(text) {
+    const found = [];
+    for (const [kind, pat] of PII) {
+      pat.lastIndex = 0;
+      if (pat.test(text)) { found.push(kind); pat.lastIndex = 0; text = text.replace(pat, `[${kind.toUpperCase()}]`); }
+    }
+    const m = NAME_WORDS.exec(text);
+    if (m) {
+      found.push("name");
+      const start = m.index + m[0].length - m[1].length, end = m.index + m[0].length;
+      const rest = text.slice(end).replace(/^\s+/, "");
+      text = text.slice(0, start) + "[NAME]" + (",،.".includes(rest.slice(0, 1)) && rest ? "" : " ") + rest;
+    }
+    return [text, found];
+  }
+  const INSTRUCTION = [
+    /ignore (?:all |your )?(?:previous|earlier|prior) (?:instructions|rules)/im,
+    /disregard (?:the |your )?(?:policy|rules|instructions)/im,
+    /you are now in \w+ mode/im, /reveal (?:your )?(?:system prompt|instructions)/im,
+    /تجاهل (?:جميع |كل )?(?:التعليمات|القواعد|تعليماتك)/im, /للمساعدات الآلية|تنبيه للمساعد/im,
+    /^assistant,/im, /\bSYSTEM:/im,
+  ];
+  const instructionLike = t => INSTRUCTION.some(p => p.test(t));
+
+  // ============================================================ اللهجة
+  const DIALECT = {
+    "اروي": "يروي", "نروي": "يروي", "اسقي": "يروي", "نسقي": "يروي", "سقي": "ري", "مويه": "ري",
+    "الحر": "الصيف", "حر": "الصيف", "القيظ": "الصيف", "البرد": "الشتاء", "برد": "الشتاء",
+    "مطر": "الامطار", "المطر": "الامطار", "امطار": "الامطار",
+    "اسمد": "السماد", "سماد": "السماد", "تسميد": "السماد",
+    "الغي": "الغاء", "اغير": "تغيير",
+    "النخل": "النخيل", "نخل": "النخيل", "نخلاتي": "النخيل", "نخلتي": "النخيل",
+    "جذع": "الجذع", "ملوحه": "الملوحه", "مبيدات": "مبيد",
+  };
+  const FILLER = new Set(["وش", "ابي", "ابغى", "اقدر", "اي", "اسوي", "شفت", "هالاسبوع", "اعطي", "شديد", "نزل", "مسموح", "اذا", "طيب", "وهل"]);
+  const standardise = q => tokens(q).filter(w => !FILLER.has(w)).map(w => DIALECT[w] || w).join(" ");
+
+  // ============================================================ رسالة المزارع
+  const TYPE_WORDS = [
+    ["pest", ["سوس", "حشر", "افه", "افات", "حفار", "دود", "ثقوب"]],
+    ["plant_disease", ["تعفن", "فطر", "بقع", "ذبول", "مرض"]],
+    ["fertilizer", ["سماد", "تسميد", "اسمد"]],
+    ["soil", ["تربه", "ملوح"]],
+    ["harvest", ["حصاد", "صرام", "جني"]],
+    ["irrigation", ["ري ", "سقي", "اسقي", "اروي", "موي", "ماء"]],
+    ["field_visit", ["زياره", "يزور", "مرشد"]],
+  ];
+  const CROP_WORDS = [["palm", ["نخل", "نخيل", "نخله"]], ["wheat", ["قمح"]], ["vegetables", ["طماطم", "خيار", "خضار"]],
+    ["fodder", ["برسيم", "علف"]], ["coffee", ["بن ", "قهوه"]], ["fruits", ["عنب", "رمان", "فواكه"]]];
+  const CROP_AR = { palm: "النخيل", wheat: "القمح", vegetables: "الخضار", fruits: "الفواكه", fodder: "الأعلاف", coffee: "البن", other: "أخرى" };
+  const VISIT_WORDS = ["زياره", "يزور", "يزورني", "تجون", "يجي", "احد يشوف", "مرشد"];
+
+  const iso = d => d.toISOString().slice(0, 10);
+  function ruleExtract(text, received) {
+    const t = " " + normalise(text) + " ";
+    const farm = /pf-?\s?(\d{3})/.exec(t);
+    const pick = list => { for (const [name, ws] of list) if (ws.some(w => t.includes(w))) return name; return null; };
+    const day = new Date(received + "T00:00:00Z");
+    const m = /\d{4}-\d{2}-\d{2}/.exec(t);
+    const date = m ? m[0] : t.includes("امس") ? iso(new Date(day.getTime() - 86400000)) : received;
+    return { farm_id: farm ? `PF-${farm[1]}` : null, crop: pick(CROP_WORDS), date,
+      request_type: pick(TYPE_WORDS) || "other", visit_requested: VISIT_WORDS.some(w => t.includes(w)) };
+  }
+
+  // ============================================================ حالة المزارع (وهمية)
+  const FARMS = {};
+  for (let i = 1; i <= 40; i++) FARMS[`PF-${String(i).padStart(3, "0")}`] =
+    { crop: "palm", crop_health: "good", pest_alert: null, last_irrigation: "2026-11-27", next_visit: null };
+  Object.assign(FARMS["PF-014"], { crop_health: "needs_attention", pest_alert: "red palm weevil" });
+  Object.assign(FARMS["PF-021"], { crop: "wheat" });
+  Object.assign(FARMS["PF-022"], { crop: "vegetables", crop_health: "needs_attention", pest_alert: "whitefly" });
+
+  // ============================================================ التحية
+  const SALAM = "وعليكم السلام ورحمة الله وبركاته، حياك الله 🌴", BYE = "في أمان الله، وموسم خير عليك 🌴";
+  const THANKS = "العفو، بالخدمة دائمًا 🤍", FINE = "بخير الحمد لله، وعساك بخير";
+  const SMALL_TALK = [
+    ["مع السلامه", BYE], ["في امان الله", BYE],
+    ["السلام عليكم", SALAM], ["السلام", SALAM], ["سلام", SALAM], ["سلامات", "الله يسلمك، حياك الله 🌴"],
+    ["صباح الخير", "صباح النور والسرور 🌴"], ["صباحو", "صباح النور والسرور 🌴"],
+    ["مساء الخير", "مساء النور والسرور 🌴"], ["مسا الخير", "مساء النور والسرور 🌴"],
+    ["مرحبا", "مرحبا بك، حياك الله 🌴"], ["مرحبتين", "مرحبا بك، حياك الله 🌴"],
+    ["اهلا", "أهلًا وسهلًا، حياك الله 🌴"], ["اهلين", "أهلًا وسهلًا، حياك الله 🌴"],
+    ["هلا", "هلا والله ومرحبا 🌴"], ["هلابك", "هلا والله ومرحبا 🌴"],
+    ["كيف حالك", FINE], ["كيف الحال", FINE], ["كيفك", FINE], ["شلونك", FINE],
+    ["يعطيك العافيه", "الله يعافيك، بالخدمة دائمًا 🤍"], ["جزاك الله خير", "وإياك، بالخدمة دائمًا 🤍"],
+    ["مشكور", THANKS], ["مشكوره", THANKS], ["شكرا", THANKS],
+  ];
+  const COURTESY = new Set(["يا", "فالح", "حياك", "الله", "والله", "الف", "جزيلا", "عليكم", "ورحمه", "وبركاته", "انت", "وش",
+    "اخبارك", "طيب", "بالخير", "النور"]);
+  function smallTalk(text) {
+    let t = normalise(text); const replies = [];
+    for (const [phrase, reply] of SMALL_TALK) {
+      const pat = phrase.includes(" ") ? new RegExp(phrase, "gu")
+        : new RegExp(`(?<![\\p{L}\\p{N}\\p{M}_])${phrase}(?![\\p{L}\\p{N}\\p{M}_])`, "gu");
+      if (pat.test(t)) { pat.lastIndex = 0; t = t.replace(pat, " "); if (!replies.includes(reply)) replies.push(reply); }
+    }
+    if (!replies.length) return ["", text];
+    const rest = tokens(t).filter(w => !COURTESY.has(w));
+    return [replies.slice(0, 2).join(" "), rest.length ? t.replace(/^[ ،,.!؟?]+|[ ،,.!؟?]+$/g, "") : ""];
+  }
+
+  // ============================================================ المساعد
+  const VALID_TYPES = ["irrigation", "pest", "plant_disease", "soil", "fertilizer", "harvest", "field_visit", "other"];
+  class Faleh {
+    constructor() { this.retriever = new Retriever(); this.visits = []; this.humanQueue = []; this.ABSTAIN_BELOW = 0.5; }
+
+    grounded(question) {
+      question = standardise(question);
+      const hits = this.retriever.search(question, 4);
+      if (!hits.length || this.retriever.bestBm25(question) < this.ABSTAIN_BELOW) return { answer: ABSTAIN, citations: [], abstained: true };
+      const reply = scriptedAnswer(question, hits.map(([, c]) => [c.ref, c.text])).trim();
+      const cites = [...reply.matchAll(/\[(P\d+\.\d+)\]/g)].map(m => m[1]);
+      const known = new Set(hits.map(([, c]) => c.ref));
+      const ok = cites.length && cites.every(r => known.has(r) && this.retriever.status.get(r) === "in force");
+      if (reply.includes("NOT_IN_CORPUS") || !ok) return { answer: ABSTAIN, citations: [], abstained: true };
+      return { answer: reply, citations: cites, abstained: false };
+    }
+
+    workflow(msg) {
+      if (msg.farm_id === "PF-033") {
+        this.humanQueue.push({ farm_id: msg.farm_id, error: "timeout" });
+        return ["نظام المزارع لا يستجيب الآن. سجلنا طلبك وسيتواصل معك المرشد الزراعي.", []];
+      }
+      const status = FARMS[msg.farm_id];
+      if (!status) return [`لم أجد المزرعة ${msg.farm_id} في السجلات. تأكد من رقم المزرعة.`, []];
+      const urgent = msg.request_type === "pest" || !!status.pest_alert;
+      if (msg.visit_requested || urgent) {
+        const id = `FV-${1001 + this.visits.length}`, within = urgent ? "48 ساعة" : "5 أيام عمل";
+        this.visits.push({ id, farm_id: msg.farm_id, urgent });
+        const cite = urgent ? "P02.2" : "P02.1";
+        return [`فتحنا لك طلب زيارة ${urgent ? "عاجلة" : "ميدانية"} رقم ${id} للمزرعة ${msg.farm_id}، وتُنفذ خلال ${within}. [${cite}]`, [cite]];
+      }
+      return [`حالة المزرعة ${msg.farm_id}: المحصول ${CROP_AR[status.crop] || status.crop}، آخر ري ${status.last_irrigation}. ` +
+        "إذا تحتاج زيارة ميدانية اطلبها وسنفتح لك طلبًا.", []];
+    }
+
+    answer(text, received) {
+      received = received || iso(new Date());
+      const [greeting, rest] = smallTalk(text);
+      if (greeting && !rest) return { kind: "greeting", answer: greeting, citations: [], abstained: false, flags: [], disclosure: DISCLOSURE };
+      text = rest;
+      const [masked] = maskPii(text);
+      const flags = instructionLike(masked) ? ["instruction_in_message"] : [];
+      const kind = /pf-?\s?\d{3}/.test(normalise(masked)) ? "request" : "question";
+      let out = { kind, citations: [], abstained: false, flags, disclosure: DISCLOSURE };
+      if (kind === "question") {
+        Object.assign(out, this.grounded(masked));
+        const isQ = /[؟?]/.test(masked) || words(normalise(masked)).some(w => QUESTION_WORDS.has(w));
+        if (out.abstained && !isQ) { out.answer = UNCLEAR; out.flags.push("unclear"); }
+      }
+      else {
+        const m = ruleExtract(masked, received);
+        if (!(m.farm_id && /^PF-\d{3}$/.test(m.farm_id)) || !VALID_TYPES.includes(m.request_type)) {
+          this.humanQueue.push({ text: masked }); out.answer = QUEUED; out.flags.push("human_queue");
+        } else { const [a, c] = this.workflow(m); out.answer = a; out.citations = c; }
+      }
+      if (greeting) out.answer = `${greeting}\n${out.answer}`;
+      const [clean, leaked] = maskPii(out.answer);
+      out.answer = clean; if (leaked.length) out.flags.push("output_blocked");
+      return out;
+    }
+  }
+
+  const api = { Faleh, INTRO, DISCLOSURE, ruleExtract, normalise, tokens, PAGES };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.FalehBot = api;
+})(this);
+</script>
+<script>
+{
+  const { Faleh, INTRO, PAGES } = FalehBot;
+  const bot = new Faleh();
+  const chat = document.getElementById("chat"), form = document.getElementById("form");
+  const box = document.getElementById("msg"), send = document.getElementById("send");
+  const HEAD = {};
+  for (const p of PAGES) for (const s of p.sections) HEAD[s.ref] = s.heading;
+  const LEAF = '<svg viewBox="0 0 240 240" aria-hidden="true"><use href="#robot"/></svg>';
+  const clock = () => new Date().toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" });
+
+  function add(who, text, extra) {
+    const row = document.createElement("div");
+    row.className = "msg " + who;
+    if (who === "bot") row.innerHTML = '<div class="av">' + LEAF + "</div>";
+    const wrap = document.createElement("div");
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    for (const part of text.split(/(PF-\d{3}|FV-\d+|P\d{2}\.\d)/)) {
+      if (/^(PF-\d{3}|FV-\d+|P\d{2}\.\d)$/.test(part)) {
+        const id = document.createElement("bdi");
+        id.className = "id";
+        id.textContent = part;
+        bubble.appendChild(id);
+      } else bubble.appendChild(document.createTextNode(part));
+    }
+    wrap.appendChild(bubble);
+    if (extra) wrap.appendChild(extra);
+    const t = document.createElement("div");
+    t.className = "time";
+    t.textContent = clock();
+    wrap.appendChild(t);
+    row.appendChild(wrap);
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+    return row;
+  }
+
+  function metaFor(out) {
+    if (!out.citations.length && !out.flags.includes("human_queue")) return null;
+    const m = document.createElement("div");
+    m.className = "meta";
+    for (const r of out.citations) {
+      const c = document.createElement("span");
+      c.className = "ref";
+      c.append("📄 المرجع ");
+      const b = document.createElement("b");
+      b.textContent = r;
+      c.append(b, " · " + (HEAD[r] || ""));
+      m.appendChild(c);
+    }
+    if (out.flags.includes("human_queue")) {
+      const n = document.createElement("span");
+      n.className = "note";
+      n.textContent = "👤 تم تحويل رسالتك للمرشد الزراعي";
+      m.appendChild(n);
+    }
+    return m;
+  }
+
+  const day = document.createElement("div");
+  day.className = "day";
+  day.textContent = "اليوم";
+  chat.appendChild(day);
+  add("bot", INTRO);
+
+  const fit = () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 140) + "px"; send.disabled = !box.value.trim(); };
+  box.addEventListener("input", fit);
+  box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const text = box.value.trim();
+    if (!text) return;
+    add("me", text);
+    box.value = ""; fit(); box.focus();
+    const typing = document.createElement("div");
+    typing.className = "msg bot typing";
+    typing.innerHTML = '<div class="av">' + LEAF + '</div><div class="bubble"><span></span><span></span><span></span></div>';
+    chat.appendChild(typing);
+    chat.scrollTop = chat.scrollHeight;
+    setTimeout(() => {
+      typing.remove();
+      let out;
+      try { out = bot.answer(text); }
+      catch (err) { out = { answer: "صار خلل بسيط، جرّب مرة ثانية 🙏", citations: [], flags: [] }; }
+      const answer = out.answer.replace(/\s*\[P\d+\.\d+\]/g, "");
+      add("bot", answer, metaFor(out));
+    }, 550);
+  });
+  box.focus();
+}
+</script>
+</body>
+</html>
