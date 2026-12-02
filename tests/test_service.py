@@ -62,3 +62,10 @@ def test_slow_farm_service_does_not_hang(client):
 def test_greeting_gets_a_polite_reply(client):
     r = client.post("/ask", json={"text": "السلام عليكم"}).json()
     assert r["kind"] == "greeting" and "وعليكم السلام" in r["answer"] and not r["abstained"]
+
+
+def test_unclear_message_is_not_treated_as_a_question(client):
+    r = client.post("/ask", json={"text": "الجو اليوم حلو"}).json()
+    assert r["abstained"] and "ما فهمت" in r["answer"]
+    r = client.post("/ask", json={"text": "كم سعر الطماطم؟"}).json()
+    assert r["abstained"] and "المنصة" in r["answer"]
